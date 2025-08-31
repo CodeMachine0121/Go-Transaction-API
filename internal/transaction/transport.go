@@ -10,9 +10,9 @@ import (
 // Note: CreatedOn is set by the server.
 type createRequest struct {
 	Balance float64 `json:"balance" binding:"required,gt=0"`
-	From    string  `json:"from,omitempty"`
-	To      string  `json:"to,omitempty"`
-	Type    string  `json:"type" binding:"required,oneof=deposit withdraw"`
+	FromID  int64   `json:"fromId,omitempty"`
+	ToID    int64   `json:"toId,omitempty"`
+	Type    string  `json:"type" binding:"required,oneof=deposit withdraw transfer"`
 }
 
 // RegisterRoutes wires transaction-related routes
@@ -30,8 +30,8 @@ func create(c *gin.Context) {
 
 	input := CreateInput{
 		Balance: req.Balance,
-		From:    req.From,
-		To:      req.To,
+		FromID:  req.FromID,
+		ToID:    req.ToID,
 		Type:    req.Type,
 	}
 

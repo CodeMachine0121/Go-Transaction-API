@@ -7,25 +7,24 @@ import (
 )
 
 // TestCreate_InsufficientBalance_ReturnsError ensures a sender cannot transfer/withdraw
-// more than their available balance. This is a TDD-style test and will fail until
-// Create enforces balance checks per sender.
+// more than their available balance using user IDs.
 func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 	// reset in-memory store
 	transactions = make([]Transaction, 0)
+	transactionService := NewTransactionService()
 
-	// seed: Alice has 100 via a deposit
-	_, err := Create(CreateInput{
+	// seed: user 1 has 100 via a deposit
+	_, err := transactionService.Create(CreateInput{
 		Balance: 100,
-		To:      "alice",
+		ToID:    1,
 		Type:    "deposit",
 	})
 	require.NoError(t, err, "seed deposit failed")
 
-	// attempt to transfer/withdraw 150 from Alice to Bob -> expect error
-	_, err = Create(CreateInput{
+	// attempt to withdraw 150 from user 1 -> expect error
+	_, err = transactionService.Create(CreateInput{
 		Balance: 150,
-		From:    "alice",
-		To:      "bob",
+		FromID:  1,
 		Type:    "withdraw",
 	})
 	require.Error(t, err, "expected error due to insufficient balance")
@@ -34,36 +33,60 @@ func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 	// reset in-memory store
 	transactions = make([]Transaction, 0)
+	transactionService := NewTransactionService()
 
-	// deposit 200 to Alice
-	_, err := Create(CreateInput{
+	// deposit 200 to user 1
+	_, err := transactionService.Create(CreateInput{
 		Balance: 200,
-		To:      "alice",
+		ToID:    1,
 		Type:    "deposit",
 	})
 	require.NoError(t, err)
 
-	// withdraw 50 from Alice to Bob
-	_, err = Create(CreateInput{
+	// withdraw 50 from user 1
+	_, err = transactionService.Create(CreateInput{
 		Balance: 50,
-		From:    "alice",
-		To:      "bob",
+		FromID:  1,
 		Type:    "withdraw",
 	})
 	require.NoError(t, err)
 
-	// deposit 20 to Bob
-	_, err = Create(CreateInput{
+	// deposit 20 to user 2
+	_, err = transactionService.Create(CreateInput{
 		Balance: 20,
-		To:      "bob",
+		ToID:    2,
 		Type:    "deposit",
 	})
 	require.NoError(t, err)
 
-	// balances should be: Alice 150, Bob 20
-	require.Equal(t, 150.0, calculateBalanceOf("alice"))
-	require.Equal(t, 20.0, calculateBalanceOf("bob"))
+	// balances should be: user1 150, user2 20
+	require.Equal(t, 150.0, transactionService.CalculateBalanceOf(1))
+	require.Equal(t, 20.0, transactionService.CalculateBalanceOf(2))
 
 	// and total transactions recorded should be 3
+	require.Len(t, transactions, 3)
+}
+
+func TestCreate_Transfer_CorrectBalances(t *testing.T) {
+	// reset in-memory store
+	transactions = make([]Transaction, 0)
+	svc := NewTransactionService()
+
+	// user1 deposit 100
+	_, err := svc.Create(CreateInput{Balance: 100, ToID: 1, Type: "deposit"})
+	require.NoError(t, err)
+
+	// user1 transfer 40 to user2
+	_, err = svc.Create(CreateInput{Balance: 40, FromID: 1, ToID: 2, Type: "transfer"})
+	require.NoError(t, err)
+
+	// user2 withdraw 10
+	_, err = svc.Create(CreateInput{Balance: 10, FromID: 2, Type: "withdraw"})
+	require.NoError(t, err)
+
+	// balances: user1 60, user2 30
+	require.Equal(t, 60.0, svc.CalculateBalanceOf(1))
+	require.Equal(t, 30.0, svc.CalculateBalanceOf(2))
+
 	require.Len(t, transactions, 3)
 }

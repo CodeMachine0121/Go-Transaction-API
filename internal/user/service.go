@@ -20,13 +20,17 @@ type CreateInput struct {
 var users = make([]User, 0)
 var nextUserID int64 = 1
 
-// Create validates and persists a new user
-func Create(input CreateInput) (User, error) {
+// Service defines behavior for user domain operations
+type IUserService interface {
+	Create(input CreateInput) (User, error)
+}
+type UserService struct{}
+
+
+func (UserService) Create(input CreateInput) (User, error) {
 	if input.Name == "" {
 		return User{}, errors.New("name is required")
 	}
-	// Additional domain rules can be placed here (e.g., non-negative balance)
-
 	u := User{
 		ID:      nextUserID,
 		Name:    input.Name,
@@ -35,4 +39,8 @@ func Create(input CreateInput) (User, error) {
 	nextUserID++
 	users = append(users, u)
 	return u, nil
+}
+
+func CreateUserService() IUserService{
+	return &UserService{}
 }

@@ -24,10 +24,12 @@ func create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	userService := CreateUserService()
 
 	input := CreateInput(payload)
 
-	u, err := Create(input)
+	u, err := userService.Create(input)
+
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
