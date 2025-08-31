@@ -3,8 +3,8 @@ package transaction
 import (
 	"testing"
 
-	"go-test-gin/internal/transaction/model/domain"
 	dto "go-test-gin/internal/transaction/model/dto"
+	repo "go-test-gin/internal/transaction/repository"
 
 	"github.com/stretchr/testify/require"
 )
@@ -13,7 +13,7 @@ import (
 // more than their available balance using user IDs.
 func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 	// reset in-memory store
-	transactions = make([]domain.Transaction, 0)
+	repo.Reset()
 	transactionService := NewTransactionService()
 
 	// seed: user 1 has 100 via a deposit
@@ -35,7 +35,7 @@ func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 
 func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 	// reset in-memory store
-	transactions = make([]domain.Transaction, 0)
+	repo.Reset()
 	transactionService := NewTransactionService()
 
 	// deposit 200 to user 1
@@ -67,12 +67,12 @@ func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 	require.Equal(t, 20.0, transactionService.CalculateBalanceOf(2))
 
 	// and total transactions recorded should be 3
-	require.Len(t, transactions, 3)
+	require.Equal(t, 3, repo.Count())
 }
 
 func TestCreate_Transfer_CorrectBalances(t *testing.T) {
 	// reset in-memory store
-	transactions = make([]domain.Transaction, 0)
+	repo.Reset()
 	svc := NewTransactionService()
 
 	// user1 deposit 100
@@ -91,5 +91,5 @@ func TestCreate_Transfer_CorrectBalances(t *testing.T) {
 	require.Equal(t, 60.0, svc.CalculateBalanceOf(1))
 	require.Equal(t, 30.0, svc.CalculateBalanceOf(2))
 
-	require.Len(t, transactions, 3)
+	require.Equal(t, 3, repo.Count())
 }

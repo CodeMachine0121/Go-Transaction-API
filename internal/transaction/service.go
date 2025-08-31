@@ -7,15 +7,13 @@ import (
 
 	domain "go-test-gin/internal/transaction/model/domain"
 	dto "go-test-gin/internal/transaction/model/dto"
+	repo "go-test-gin/internal/transaction/repository"
 )
-
-// simple in-memory transaction store; replace with a repository/DB in real apps
-var transactions = make([]domain.Transaction, 0)
-var nextTransactionID int64 = 1
 
 // default repositories
 var (
-	txRepo TransactionRepository = NewInMemoryTransactionRepo()
+	txRepo repo.TransactionRepository  = repo.NewInMemoryTransactionRepo()
+	cache  repo.BalanceCacheRepository = repo.NewBalanceCache()
 )
 
 // Service defines behavior for transaction operations
@@ -32,7 +30,7 @@ func NewTransactionService() ITransactionService { return &TransactionService{} 
 
 func (t *TransactionService) CalculateBalanceOf(userID int64) float64 {
 	// O(1) via cache repository
-	return balanceCache.BalanceOf(userID)
+	return cache.BalanceOf(userID)
 }
 
 func (t *TransactionService) Create(input dto.CreateInput) (domain.Transaction, error) {
@@ -40,11 +38,9 @@ func (t *TransactionService) Create(input dto.CreateInput) (domain.Transaction, 
 		return domain.Transaction{}, err
 	}
 
-	// build transaction and persist under lock, then update cache
-	txMu.Lock()
-	id := txRepo.NextID()
+	// build transaction and persist, then update cache
 	trx := domain.Transaction{
-		ID:        id,
+		ID:        txRepo.NextID(),
 		Balance:   input.Balance,
 		FromID:    input.FromID,
 		ToID:      input.ToID,
@@ -52,8 +48,7 @@ func (t *TransactionService) Create(input dto.CreateInput) (domain.Transaction, 
 		Type:      input.Type,
 	}
 	txRepo.Append(trx)
-	balanceCache.OnAppend(trx)
-	txMu.Unlock()
+	cache.OnAppend(trx)
 
 	// Log the creation of the transaction
 	log.Printf("transaction created: id=%d type=%s amount=%.2f from=%d to=%d", trx.ID, trx.Type, trx.Balance, trx.FromID, trx.ToID)

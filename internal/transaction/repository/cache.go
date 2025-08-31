@@ -1,4 +1,4 @@
-package transaction
+package repository
 
 import (
 	"sync"
@@ -79,6 +79,3 @@ func (c *BalanceCache) OnAppend(tx domain.Transaction) {
 	c.applied++
 	c.mu.Unlock()
 }
-
-// package-level cache instance used by the service
-var balanceCache BalanceCacheRepository = NewBalanceCache()
