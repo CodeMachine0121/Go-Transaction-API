@@ -10,6 +10,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+var transactionService ITransactionService = NewTransactionService()
+
 // RegisterRoutes wires transaction-related routes
 func RegisterRoutes(r *gin.Engine) {
 	r.POST("/transactions/deposit", deposit)
@@ -35,7 +37,7 @@ func deposit(c *gin.Context) {
 		return
 	}
 
-	trx, err := Create(dto.CreateInput{
+	trx, err := transactionService.Create(dto.CreateInput{
 		Balance: req.Balance,
 		ToID:    req.ToID,
 		Type:    "deposit",
@@ -54,7 +56,7 @@ func withdraw(c *gin.Context) {
 		return
 	}
 
-	trx, err := Create(dto.CreateInput{
+	trx, err := transactionService.Create(dto.CreateInput{
 		Balance: req.Balance,
 		FromID:  req.FromID,
 		Type:    "withdraw",
@@ -73,7 +75,7 @@ func transfer(c *gin.Context) {
 		return
 	}
 
-	trx, err := Create(dto.CreateInput{
+	trx, err := transactionService.Create(dto.CreateInput{
 		Balance: req.Balance,
 		FromID:  req.FromID,
 		ToID:    req.ToID,
