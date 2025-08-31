@@ -2,6 +2,7 @@ package transaction
 
 import (
 	"errors"
+	"log"
 	"time"
 
 	domain "go-test-gin/internal/transaction/model/domain"
@@ -61,6 +62,10 @@ func (InMemoryService) Create(input dto.CreateInput) (domain.Transaction, error)
 	}
 	nextTransactionID++
 	transactions = append(transactions, trx)
+
+	// Log the creation of the transaction
+	log.Printf("transaction created: id=%d type=%s amount=%.2f from=%d to=%d", trx.ID, trx.Type, trx.Balance, trx.FromID, trx.ToID)
+
 	return trx, nil
 }
 
