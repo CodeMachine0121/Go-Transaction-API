@@ -14,6 +14,7 @@ var nextUserID int64 = 1
 // Service defines behavior for user domain operations
 type IUserService interface {
 	Create(input dto.CreateInput) (domain.User, error)
+	GetByID(id int64) (domain.User, error)
 }
 type UserService struct{}
 
@@ -29,6 +30,18 @@ func (UserService) Create(input dto.CreateInput) (domain.User, error) {
 	nextUserID++
 	users = append(users, u)
 	return u, nil
+}
+
+func (UserService) GetByID(id int64) (domain.User, error) {
+	if id <= 0 {
+		return domain.User{}, errors.New("invalid id")
+	}
+	for _, u := range users {
+		if u.ID == id {
+			return u, nil
+		}
+	}
+	return domain.User{}, errors.New("user not found")
 }
 
 func CreateUserService() IUserService {
