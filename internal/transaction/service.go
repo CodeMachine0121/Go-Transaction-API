@@ -13,11 +13,17 @@ import (
 var transactions = make([]domain.Transaction, 0)
 var nextTransactionID int64 = 1
 
+// default repositories
+var (
+	txRepo TransactionRepository = NewInMemoryTransactionRepo()
+)
+
 // Service defines behavior for transaction operations
 type ITransactionService interface {
 	Create(input dto.CreateInput) (domain.Transaction, error)
 	CalculateBalanceOf(userID int64) float64
 }
+
 // InMemoryService is a simple in-memory implementation of Service
 type TransactionService struct{}
 
@@ -25,43 +31,29 @@ type TransactionService struct{}
 func NewTransactionService() ITransactionService { return &TransactionService{} }
 
 func (t *TransactionService) CalculateBalanceOf(userID int64) float64 {
-	var total float64
-	for _, t := range transactions {
-		switch t.Type {
-		case "deposit":
-			if t.ToID == userID {
-				total += t.Balance
-			}
-		case "withdraw":
-			if t.FromID == userID {
-				total -= t.Balance
-			}
-		case "transfer":
-			if t.FromID == userID {
-				total -= t.Balance
-			}
-			if t.ToID == userID {
-				total += t.Balance
-			}
-		}
-	}
-	return total
+	// O(1) via cache repository
+	return balanceCache.BalanceOf(userID)
 }
 
 func (t *TransactionService) Create(input dto.CreateInput) (domain.Transaction, error) {
 	if err := t.ValidateCreate(input); err != nil {
 		return domain.Transaction{}, err
 	}
+
+	// build transaction and persist under lock, then update cache
+	txMu.Lock()
+	id := txRepo.NextID()
 	trx := domain.Transaction{
-		ID:        nextTransactionID,
+		ID:        id,
 		Balance:   input.Balance,
 		FromID:    input.FromID,
 		ToID:      input.ToID,
 		CreatedOn: time.Now().UTC(),
 		Type:      input.Type,
 	}
-	nextTransactionID++
-	transactions = append(transactions, trx)
+	txRepo.Append(trx)
+	balanceCache.OnAppend(trx)
+	txMu.Unlock()
 
 	// Log the creation of the transaction
 	log.Printf("transaction created: id=%d type=%s amount=%.2f from=%d to=%d", trx.ID, trx.Type, trx.Balance, trx.FromID, trx.ToID)
