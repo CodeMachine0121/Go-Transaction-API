@@ -25,7 +25,7 @@ func create(c *gin.Context) {
 	}
 	userService := CreateUserService()
 
-	input := dto.CreateInput{Name: payload.Name, Balance: payload.Balance}
+	input := dto.CreateInput{Name: payload.Name}
 	u, err := userService.Create(input)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})

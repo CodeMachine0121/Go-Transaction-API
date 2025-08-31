@@ -25,7 +25,7 @@ func (UserService) Create(input dto.CreateInput) (domain.User, error) {
 	u := domain.User{
 		ID:      nextUserID,
 		Name:    input.Name,
-		Balance: input.Balance,
+		Balance: 0,
 	}
 	nextUserID++
 	users = append(users, u)

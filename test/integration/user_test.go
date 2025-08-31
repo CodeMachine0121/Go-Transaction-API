@@ -13,8 +13,7 @@ import (
 )
 
 type userCreateReq struct {
-	Name    string  `json:"name"`
-	Balance float64 `json:"balance"`
+	Name string `json:"name"`
 }
 
 type userResp struct {
@@ -24,7 +23,7 @@ type userResp struct {
 }
 
 func TestCreateUser_Success(t *testing.T) {
-	req := userCreateReq{Name: "Alice", Balance: 100}
+	req := userCreateReq{Name: "Alice"}
 
 	resp, body, err := doJSON(http.MethodPost, "/users", req)
 	require.NoError(t, err)
@@ -36,5 +35,18 @@ func TestCreateUser_Success(t *testing.T) {
 
 	assert.Greater(t, got.ID, int64(0), "id should be > 0")
 	assert.Equal(t, req.Name, got.Name)
-	assert.Equal(t, req.Balance, got.Balance)
+	assert.Equal(t, float64(0), got.Balance)
+}
+
+
+func TestGetUser_NotFound(t *testing.T) {
+	resp, body, err := doJSON(http.MethodGet, "/users/999999", nil)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode, "body=%s", string(body))
+}
+
+func TestGetUser_InvalidID(t *testing.T) {
+	resp, body, err := doJSON(http.MethodGet, "/users/abc", nil)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode, "body=%s", string(body))
 }

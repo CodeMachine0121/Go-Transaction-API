@@ -4,7 +4,6 @@ package viewmodel
 // Moved to viewmodel alongside API responses.
 type CreateUserRequest struct {
 	Name    string  `json:"name" binding:"required"`
-	Balance float64 `json:"balance" binding:"required"`
 }
 
 // UserResponse is the API view model returned for a user

@@ -37,9 +37,9 @@ type (
 	}
 )
 
-func createUser(t *testing.T, name string, balance float64) userResp {
+func createUser(t *testing.T, name string) userResp {
 	t.Helper()
-	resp, body, err := doJSON(http.MethodPost, "/users", userCreateReq{Name: name, Balance: balance})
+	resp, body, err := doJSON(http.MethodPost, "/users", userCreateReq{Name: name})
 	require.NoError(t, err)
 	require.Equal(t, http.StatusCreated, resp.StatusCode, "body=%s", string(body))
 	var u userResp
@@ -49,7 +49,7 @@ func createUser(t *testing.T, name string, balance float64) userResp {
 }
 
 func TestDeposit_Success(t *testing.T) {
-	user := createUser(t, "Bob", 1)
+	user := createUser(t, "Bob")
 
 	resp, body, err := doJSON(http.MethodPost, "/transactions/deposit", depositReq{Balance: 150, ToID: user.ID})
 	require.NoError(t, err)
@@ -65,7 +65,7 @@ func TestDeposit_Success(t *testing.T) {
 }
 
 func TestWithdraw_Success(t *testing.T) {
-	user := createUser(t, "Carol", 1)
+	user := createUser(t, "Carol")
 	// Fund the account first
 	_, _, err := doJSON(http.MethodPost, "/transactions/deposit", depositReq{Balance: 80, ToID: user.ID})
 	require.NoError(t, err)
@@ -84,8 +84,8 @@ func TestWithdraw_Success(t *testing.T) {
 }
 
 func TestTransfer_Success(t *testing.T) {
-	sender := createUser(t, "Dave", 1)
-	receiver := createUser(t, "Eve", 1)
+	sender := createUser(t, "Dave")
+	receiver := createUser(t, "Eve")
 	// Fund sender first
 	_, _, err := doJSON(http.MethodPost, "/transactions/deposit", depositReq{Balance: 200, ToID: sender.ID})
 	require.NoError(t, err)
