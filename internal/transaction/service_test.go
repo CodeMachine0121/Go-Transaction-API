@@ -3,6 +3,9 @@ package transaction
 import (
 	"testing"
 
+	"go-test-gin/internal/transaction/model/domain"
+	dto "go-test-gin/internal/transaction/model/dto"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -10,11 +13,11 @@ import (
 // more than their available balance using user IDs.
 func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 	// reset in-memory store
-	transactions = make([]Transaction, 0)
+	transactions = make([]domain.Transaction, 0)
 	transactionService := NewTransactionService()
 
 	// seed: user 1 has 100 via a deposit
-	_, err := transactionService.Create(CreateInput{
+	_, err := transactionService.Create(dto.CreateInput{
 		Balance: 100,
 		ToID:    1,
 		Type:    "deposit",
@@ -22,7 +25,7 @@ func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 	require.NoError(t, err, "seed deposit failed")
 
 	// attempt to withdraw 150 from user 1 -> expect error
-	_, err = transactionService.Create(CreateInput{
+	_, err = transactionService.Create(dto.CreateInput{
 		Balance: 150,
 		FromID:  1,
 		Type:    "withdraw",
@@ -32,11 +35,11 @@ func TestCreate_InsufficientBalance_ReturnsError(t *testing.T) {
 
 func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 	// reset in-memory store
-	transactions = make([]Transaction, 0)
+	transactions = make([]domain.Transaction, 0)
 	transactionService := NewTransactionService()
 
 	// deposit 200 to user 1
-	_, err := transactionService.Create(CreateInput{
+	_, err := transactionService.Create(dto.CreateInput{
 		Balance: 200,
 		ToID:    1,
 		Type:    "deposit",
@@ -44,7 +47,7 @@ func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 	require.NoError(t, err)
 
 	// withdraw 50 from user 1
-	_, err = transactionService.Create(CreateInput{
+	_, err = transactionService.Create(dto.CreateInput{
 		Balance: 50,
 		FromID:  1,
 		Type:    "withdraw",
@@ -52,7 +55,7 @@ func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 	require.NoError(t, err)
 
 	// deposit 20 to user 2
-	_, err = transactionService.Create(CreateInput{
+	_, err = transactionService.Create(dto.CreateInput{
 		Balance: 20,
 		ToID:    2,
 		Type:    "deposit",
@@ -69,19 +72,19 @@ func TestCreate_BalanceCalculation_Correct(t *testing.T) {
 
 func TestCreate_Transfer_CorrectBalances(t *testing.T) {
 	// reset in-memory store
-	transactions = make([]Transaction, 0)
+	transactions = make([]domain.Transaction, 0)
 	svc := NewTransactionService()
 
 	// user1 deposit 100
-	_, err := svc.Create(CreateInput{Balance: 100, ToID: 1, Type: "deposit"})
+	_, err := svc.Create(dto.CreateInput{Balance: 100, ToID: 1, Type: "deposit"})
 	require.NoError(t, err)
 
 	// user1 transfer 40 to user2
-	_, err = svc.Create(CreateInput{Balance: 40, FromID: 1, ToID: 2, Type: "transfer"})
+	_, err = svc.Create(dto.CreateInput{Balance: 40, FromID: 1, ToID: 2, Type: "transfer"})
 	require.NoError(t, err)
 
 	// user2 withdraw 10
-	_, err = svc.Create(CreateInput{Balance: 10, FromID: 2, Type: "withdraw"})
+	_, err = svc.Create(dto.CreateInput{Balance: 10, FromID: 2, Type: "withdraw"})
 	require.NoError(t, err)
 
 	// balances: user1 60, user2 30

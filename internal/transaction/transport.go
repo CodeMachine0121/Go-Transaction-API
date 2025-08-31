@@ -3,28 +3,12 @@ package transaction
 import (
 	"net/http"
 
+	domain "go-test-gin/internal/transaction/model/domain"
+	dto "go-test-gin/internal/transaction/model/dto"
+	viewmodel "go-test-gin/internal/transaction/model/viewmodel"
+
 	"github.com/gin-gonic/gin"
 )
-
-// depositRequest is the HTTP payload for creating a deposit
-// Note: CreatedOn is set by the server.
-type depositRequest struct {
-	Balance float64 `json:"balance" binding:"required,gt=0"`
-	ToID    int64   `json:"toId" binding:"required"`
-}
-
-// withdrawRequest is the HTTP payload for creating a withdraw
-type withdrawRequest struct {
-	Balance float64 `json:"balance" binding:"required,gt=0"`
-	FromID  int64   `json:"fromId" binding:"required"`
-}
-
-// transferRequest is the HTTP payload for creating a transfer
-type transferRequest struct {
-	Balance float64 `json:"balance" binding:"required,gt=0"`
-	FromID  int64   `json:"fromId" binding:"required"`
-	ToID    int64   `json:"toId" binding:"required"`
-}
 
 // RegisterRoutes wires transaction-related routes
 func RegisterRoutes(r *gin.Engine) {
@@ -33,14 +17,25 @@ func RegisterRoutes(r *gin.Engine) {
 	r.POST("/transactions/transfer", transfer)
 }
 
+func toViewModel(t domain.Transaction) viewmodel.TransactionResponse {
+	return viewmodel.TransactionResponse{
+		ID:        t.ID,
+		Balance:   t.Balance,
+		FromID:    t.FromID,
+		ToID:      t.ToID,
+		CreatedOn: t.CreatedOn,
+		Type:      t.Type,
+	}
+}
+
 func deposit(c *gin.Context) {
-	var req depositRequest
+	var req viewmodel.DepositRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	trx, err := Create(CreateInput{
+	trx, err := Create(dto.CreateInput{
 		Balance: req.Balance,
 		ToID:    req.ToID,
 		Type:    "deposit",
@@ -49,17 +44,17 @@ func deposit(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusCreated, trx)
+	c.JSON(http.StatusCreated, toViewModel(trx))
 }
 
 func withdraw(c *gin.Context) {
-	var req withdrawRequest
+	var req viewmodel.WithdrawRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	trx, err := Create(CreateInput{
+	trx, err := Create(dto.CreateInput{
 		Balance: req.Balance,
 		FromID:  req.FromID,
 		Type:    "withdraw",
@@ -68,17 +63,17 @@ func withdraw(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusCreated, trx)
+	c.JSON(http.StatusCreated, toViewModel(trx))
 }
 
 func transfer(c *gin.Context) {
-	var req transferRequest
+	var req viewmodel.TransferRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	trx, err := Create(CreateInput{
+	trx, err := Create(dto.CreateInput{
 		Balance: req.Balance,
 		FromID:  req.FromID,
 		ToID:    req.ToID,
@@ -88,5 +83,5 @@ func transfer(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusCreated, trx)
+	c.JSON(http.StatusCreated, toViewModel(trx))
 }

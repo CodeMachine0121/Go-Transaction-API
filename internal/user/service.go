@@ -1,37 +1,27 @@
 package user
 
-import "errors"
+import (
+	"errors"
 
-// User is the domain model for a user (framework-agnostic)
-type User struct {
-	ID      int64   `json:"id"`
-	Name    string  `json:"name"`
-	Balance float64 `json:"balance"`
-}
-
-// CreateInput holds the input fields required to create a user
-// Separate from transport-specific DTOs to keep domain clean.
-type CreateInput struct {
-	Name    string
-	Balance float64
-}
+	domain "go-test-gin/internal/user/model/domain"
+	dto "go-test-gin/internal/user/model/dto"
+)
 
 // simple in-memory storage; replace with a repository/DB in real apps
-var users = make([]User, 0)
+var users = make([]domain.User, 0)
 var nextUserID int64 = 1
 
 // Service defines behavior for user domain operations
 type IUserService interface {
-	Create(input CreateInput) (User, error)
+	Create(input dto.CreateInput) (domain.User, error)
 }
 type UserService struct{}
 
-
-func (UserService) Create(input CreateInput) (User, error) {
+func (UserService) Create(input dto.CreateInput) (domain.User, error) {
 	if input.Name == "" {
-		return User{}, errors.New("name is required")
+		return domain.User{}, errors.New("name is required")
 	}
-	u := User{
+	u := domain.User{
 		ID:      nextUserID,
 		Name:    input.Name,
 		Balance: input.Balance,
@@ -41,6 +31,6 @@ func (UserService) Create(input CreateInput) (User, error) {
 	return u, nil
 }
 
-func CreateUserService() IUserService{
+func CreateUserService() IUserService {
 	return &UserService{}
 }

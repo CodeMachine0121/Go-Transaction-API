@@ -3,34 +3,14 @@ package transaction
 import (
 	"errors"
 	"time"
+
+	domain "go-test-gin/internal/transaction/model/domain"
+	dto "go-test-gin/internal/transaction/model/dto"
 )
-
-// Transaction represents a money movement between parties (domain model)
-type Transaction struct {
-	ID        int64     `json:"id"`
-	Balance   float64   `json:"balance"`
-	FromID    int64     `json:"fromId,omitempty"`
-	ToID      int64     `json:"toId,omitempty"`
-	CreatedOn time.Time `json:"createdOn"`
-	Type      string    `json:"type"`
-}
-
-// CreateInput is the domain input for creating a transaction
-// This is framework-agnostic and contains business validation rules.
-type CreateInput struct {
-	Balance float64
-	FromID  int64
-	ToID    int64
-	Type    string // allowed: "deposit" | "withdraw" | "transfer"
-}
-
-// simple in-memory transaction store; replace with a repository/DB in real apps
-var transactions = make([]Transaction, 0)
-var nextTransactionID int64 = 1
 
 // Service defines behavior for transaction operations
 type Service interface {
-	Create(input CreateInput) (Transaction, error)
+	Create(input dto.CreateInput) (domain.Transaction, error)
 	CalculateBalanceOf(userID int64) float64
 }
 
@@ -67,11 +47,11 @@ func (InMemoryService) CalculateBalanceOf(userID int64) float64 {
 	return total
 }
 
-func (InMemoryService) Create(input CreateInput) (Transaction, error) {
+func (InMemoryService) Create(input dto.CreateInput) (domain.Transaction, error) {
 	if err := validateCreate(input); err != nil {
-		return Transaction{}, err
+		return domain.Transaction{}, err
 	}
-	trx := Transaction{
+	trx := domain.Transaction{
 		ID:        nextTransactionID,
 		Balance:   input.Balance,
 		FromID:    input.FromID,
@@ -84,13 +64,17 @@ func (InMemoryService) Create(input CreateInput) (Transaction, error) {
 	return trx, nil
 }
 
+// simple in-memory transaction store; replace with a repository/DB in real apps
+var transactions = make([]domain.Transaction, 0)
+var nextTransactionID int64 = 1
+
 // calculateBalanceOf calculates the current balance for a given account based on prior transactions
 func calculateBalanceOf(userID int64) float64 {
 	return defaultService.CalculateBalanceOf(userID)
 }
 
 // validateCreate performs domain validation for creating a transaction
-func validateCreate(input CreateInput) error {
+func validateCreate(input dto.CreateInput) error {
 	if input.Balance <= 0 {
 		return errors.New("balance must be greater than 0")
 	}
@@ -124,6 +108,6 @@ func validateCreate(input CreateInput) error {
 }
 
 // Create validates and persists a new transaction in the store
-func Create(input CreateInput) (Transaction, error) {
+func Create(input dto.CreateInput) (domain.Transaction, error) {
 	return defaultService.Create(input)
 }
